@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MochiCall｜可愛角色英文視訊通話室</title>
+
+  <!-- PWA / iPhone Home Screen Friendly Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="MochiCall" />
+  <meta name="theme-color" content="#FFF6EE" />
+
+  <!-- Fonts: Nunito & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Nunito', 'Noto Sans TC', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFF7F0',
+            cocoa: '#43332A',
+            cocoaSoft: '#8A766A',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background: linear-gradient(135deg, #FFF7F0 0%, #FFEFEF 45%, #EEF8F5 100%);
+      color: #43332A;
+      min-height: 100vh;
+    }
+
+    /* Glassmorphism utility */
+    .glass {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+    }
+    .glass-dark {
+      background: rgba(35, 26, 22, 0.55);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    /* Character Idle Breathing & Floating */
+    @keyframes floatBreathe {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-8px) scale(1.02); }
+    }
+    .char-idle {
+      animation: floatBreathe 3.6s ease-in-out infinite;
+    }
+
+    /* Speaking Audio Pulse Ring */
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.75; }
+      70% { transform: scale(1.16); opacity: 0; }
+      100% { transform: scale(0.92); opacity: 0; }
+    }
+    .speaking-ring {
+      animation: pulseRing 1.3s ease-out infinite;
+    }
+
+    /* Talking Mouth Animation */
+    @keyframes talkMouth {
+      0%, 100% { transform: scaleY(0.55); }
+      50% { transform: scaleY(1.35); }
+    }
+    .mouth-talking {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: talkMouth 0.24s ease-in-out infinite;
+    }
+
+    /* Blink Animation */
+    @keyframes blinkEyes {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.1); }
+    }
+    .eyes-blink {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: blinkEyes 4.2s infinite;
+    }
+
+    /* Mic Listening Glow */
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.65); }
+      50% { box-shadow: 0 0 0 14px rgba(255, 107, 107, 0); }
+    }
+    .mic-listening {
+      animation: micPulse 1.3s infinite;
+    }
+
+    /* Smooth Fade In */
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop {
+      animation: popIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Hide scrollbar nicely */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Mirror user camera */
+    .mirror-video { transform: scaleX(-1); }
+  </style>
+</head>
+<body class="overflow-x-hidden">
+
+  <!-- =====================================================================
+       1. PRE-CALL LOBBY SCREEN
+  ====================================================================== -->
+  <div id="lobby-screen" class="min-h-screen flex flex-col justify-between max-w-4xl mx-auto px-4 py-6 sm:py-8">
+    <!-- Top Header & Stats -->
+    <header class="flex items-center justify-between gap-3 mb-5">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FF9A8B] to-[#FF6A88] flex items-center justify-center text-white shadow-md">
+          <i data-lucide="video" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black tracking-tight text-cocoa leading-none">
+            Mochi<span class="text-[#FF6F7D]">Call</span>
+          </h1>
+          <p class="text-xs text-cocoaSoft font-medium mt-0.5">可愛角色英文視訊通話室</p>
+        </div>
+      </div>
+
+      <!-- Saved Practice Stats -->
+      <div class="glass rounded-2xl px-3.5 py-2 flex items-center gap-3 text-xs font-bold shadow-sm">
+        <div class="flex items-center gap-1 text-[#E56B6F]">
+          <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+          <span id="stat-total-calls">0</span> 通
+        </div>
+        <div class="w-px h-3.5 bg-cocoa/15"></div>
+        <div class="flex items-center gap-1 text-[#3D9970]">
+          <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+          <span id="stat-total-mins">0</span> 分鐘
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Lobby Card -->
+    <main class="space-y-6 flex-1">
+      <!-- Step 1: Choose Character -->
+      <section class="glass rounded-3xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3.5">
+          <h2 class="text-sm sm:text-base font-extrabold flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-[#FFE2E2] text-[#E56B6F] text-xs flex items-center justify-center font-black">1</span>
+            選擇今天想視訊的可愛夥伴
+          </h2>
+          <span class="text-xs text-cocoaSoft font-medium">點擊可試聽打招呼</span>
+        </div>
+
+        <div id="character-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <!-- Characters injected by JS -->
+        </div>
+      </section>
+
+      <!-- Step 2: Choose Topic -->
+      <section class="glass rounded-3xl p-5 shadow-sm">
+        <h2 class="text-sm sm:text-base font-extrabold flex items-center gap-2 mb-3.5">
+          <span class="w-6 h-6 rounded-full bg-[#D8F3E8] text-[#2F8F6A] text-xs flex items-center justify-center font-black">2</span>
+          選擇聊天主題（或不限主題隨心暢聊）
+        </h2>
+
+        <div id="topic-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <!-- Topics injected by JS -->
+        </div>
+      </section>
+
+      <!-- Step 3: Call Preferences -->
+      <section class="glass rounded-3xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-4 sm:gap-6">
+          <!-- Toggle: Translation -->
+          <label class="flex items-center gap-2.5 cursor-pointer select-none">
+            <input id="opt-translation" type="checkbox" checked class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-200 peer-checked:bg-[#FF7F8E] rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:w-5 after:h-5 after:rounded-full after:transition-all peer-checked:after:translate-x-5 shadow-inner"></div>
+            <span class="text-sm font-bold text-cocoa">顯示中文字幕翻譯</span>
+          </label>
+
+          <!-- Toggle: Hints -->
+          <label class="flex items-center gap-2.5 cursor-pointer select-none">
+            <input id="opt-hints" type="checkbox" checked class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-200 peer-checked:bg-[#52B788] rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:w-5 after:h-5 after:rounded-full after:transition-all peer-checked:after:translate-x-5 shadow-inner"></div>
+            <span class="text-sm font-bold text-cocoa">顯示回覆提示</span>
+          </label>
+        </div>
+
+        <!-- Start Call CTA -->
+        <button onclick="startVideoCall()" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-[#52B788] to-[#40916C] hover:from-[#48A97C] hover:to-[#357E5C] text-white font-extrabold text-base shadow-lg shadow-[#52B788]/30 flex items-center justify-center gap-2.5 transition-all active:scale-95">
+          <i data-lucide="phone" class="w-5 h-5 fill-current"></i>
+          開始視訊通話
+        </button>
+      </section>
+    </main>
+
+    <footer class="text-center text-xs text-cocoaSoft mt-6">
+      💡 小技巧：在 iPhone Safari 點「分享 → 加入主畫面」，就能像原生 App 一樣隨時視訊練英文！
+    </footer>
+  </div>
+
+  <!-- =====================================================================
+       2. ACTIVE VIDEO CALL SCREEN
+  ====================================================================== -->
+  <div id="call-screen" class="hidden fixed inset-0 z-40 flex flex-col overflow-hidden transition-colors duration-500">
+    <!-- Cozy Illustrated Room Background -->
+    <div id="call-bg" class="absolute inset-0 -z-10 transition-all duration-500"></div>
+
+    <!-- Top Call Header Bar -->
+    <header class="relative z-20 flex items-center justify-between px-4 sm:px-6 pt-4 pb-2">
+      <div class="flex items-center gap-2.5">
+        <div class="glass-dark text-white rounded-full px-3.5 py-1.5 flex items-center gap-2 shadow-sm">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#4ADE80] animate-pulse"></span>
+          <span id="call-char-name" class="text-sm font-extrabold">Mochi</span>
+          <span class="text-white/50 text-xs">•</span>
+          <span id="call-timer" class="text-xs font-mono font-bold tracking-wider">00:00</span>
+        </div>
+        <button onclick="openTopicSwitcher()" class="glass-dark text-white rounded-full px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 hover:bg-white/25 transition-colors">
+          <span id="call-topic-icon">💬</span>
+          <span id="call-topic-label" class="max-w-[90px] truncate">隨心暢聊</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-80"></i>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Quick Translation Toggle -->
+        <button id="btn-call-translate" onclick="toggleCallTranslation()" title="顯示/隱藏中文字幕" class="glass-dark text-white rounded-full p-2 hover:bg-white/25 transition-colors flex items-center gap-1 px-3 text-xs font-bold">
+          <i data-lucide="languages" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">翻譯</span>
+        </button>
+        <!-- Transcript Drawer Toggle -->
+        <button onclick="toggleTranscriptDrawer()" title="對話紀錄" class="glass-dark text-white rounded-full p-2 hover:bg-white/25 transition-colors flex items-center gap-1 px-3 text-xs font-bold">
+          <i data-lucide="message-square-text" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">紀錄</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Video Stage -->
+    <main class="relative flex-1 flex flex-col items-center justify-center px-4 pb-2">
+      <!-- User PiP Camera Box (Top Right Corner) -->
+      <div id="pip-box" class="absolute top-2 right-4 sm:right-6 z-20 w-24 h-32 sm:w-32 sm:h-40 rounded-2xl overflow-hidden shadow-xl border-2 border-white/80 bg-[#2C221E]/75 flex flex-col items-center justify-center transition-all">
+        <video id="user-webcam" autoplay playsinline muted class="hidden w-full h-full object-cover mirror-video"></video>
+        <div id="user-pip-fallback" class="flex flex-col items-center justify-center text-white/90 gap-1.5 p-2 text-center">
+          <div class="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center text-xl">😊</div>
+          <span class="text-[10px] font-bold tracking-wide">你 (You)</span>
+        </div>
+        <div id="pip-mic-badge" class="hidden absolute bottom-1.5 left-1.5 bg-[#FF6B6B] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full flex items-center gap-1">
+          <span class="w-1.5 h-1.5 bg-white rounded-full animate-ping"></span> 聽取中
+        </div>
+      </div>
+
+      <!-- Animated Character Centerpiece -->
+      <div class="relative flex flex-col items-center justify-center mt-2 sm:mt-0">
+        <!-- Audio Pulse Ring (visible while speaking) -->
+        <div id="char-speaking-ring" class="hidden absolute w-56 h-56 sm:w-72 sm:h-72 rounded-full border-4 border-white/80 speaking-ring"></div>
+
+        <!-- Character SVG Stage -->
+        <div id="active-character-stage" class="relative z-10 w-52 h-52 sm:w-64 sm:h-64 char-idle cursor-pointer" onclick="replayLastMessage()" title="點我重聽這句話">
+          <!-- Injected dynamically -->
+        </div>
+
+        <!-- Status Pill under Character -->
+        <div id="char-status-pill" class="mt-2 glass-dark text-white text-xs font-bold px-3.5 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-[#4ADE80]"></span>
+          <span>準備好了，隨時跟我聊聊！</span>
+        </div>
+      </div>
+
+      <!-- Live Subtitle & Translation Overlay -->
+      <div class="w-full max-w-2xl mt-4 z-10 space-y-2.5">
+        <div class="glass-dark text-white rounded-3xl px-5 py-3.5 sm:py-4 shadow-xl text-center">
+          <p id="subtitle-en" class="text-base sm:text-lg font-extrabold leading-snug tracking-tight">
+            Hi there! I'm so excited to video call with you today!
+          </p>
+          <p id="subtitle-zh" class="text-xs sm:text-sm text-white/85 font-medium mt-1.5 leading-snug">
+            嗨！好開心今天可以跟你視訊聊天喔！
+          </p>
+        </div>
+
+        <!-- Quick Reply Hint Chips -->
+        <div id="hints-container" class="flex items-center justify-center gap-2 overflow-x-auto no-scrollbar py-1 px-1">
+          <!-- Chips injected dynamically -->
+        </div>
+      </div>
+    </main>
+
+    <!-- Optional Keyboard Text Input Bar -->
+    <div id="text-input-bar" class="hidden relative z-20 max-w-2xl w-full mx-auto px-4 pb-2 animate-pop">
+      <form onsubmit="handleTextSubmit(event)" class="glass rounded-full p-1.5 pl-4 flex items-center gap-2 shadow-xl">
+        <input id="chat-text-input" type="text" placeholder="輸入你想說的英文..." autocomplete="off"
+               class="flex-1 bg-transparent text-sm font-bold text-cocoa placeholder:text-cocoaSoft/70 focus:outline-none" />
+        <button type="submit" class="w-9 h-9 rounded-full bg-[#FF6F7D] hover:bg-[#F25C6B] text-white flex items-center justify-center transition-transform active:scale-95">
+          <i data-lucide="send" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </div>
+
+    <!-- Bottom FaceTime-style Call Control Dock -->
+    <footer class="relative z-20 flex items-center justify-center px-4 pb-6 pt-2">
+      <div class="glass-dark rounded-full px-4 sm:px-6 py-2.5 flex items-center gap-3 sm:gap-4 shadow-2xl">
+        <!-- Mic Button -->
+        <button id="btn-mic" onclick="toggleVoiceInput()" title="按一下開口說英文"
+                class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white text-cocoa hover:bg-[#FFF0F0] flex items-center justify-center shadow-md transition-all active:scale-95">
+          <i data-lucide="mic" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+        </button>
+
+        <!-- Keyboard Toggle -->
+        <button id="btn-keyboard" onclick="toggleKeyboardBar()" title="改用打字輸入"
+                class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-all active:scale-95">
+          <i data-lucide="keyboard" class="w-5 h-5"></i>
+        </button>
+
+        <!-- Camera Toggle -->
+        <button id="btn-camera" onclick="toggleCamera()" title="開啟/關閉自拍鏡頭"
+                class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-all active:scale-95">
+          <i id="icon-camera" data-lucide="video-off" class="w-5 h-5"></i>
+        </button>
+
+        <!-- Replay / Speed Button -->
+        <button id="btn-speed" onclick="toggleSpeechSpeed()" title="切換語速 (0.8x / 1.0x)"
+                class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/20 hover:bg-white/30 text-white text-xs font-extrabold flex items-center justify-center transition-all active:scale-95">
+          1.0x
+        </button>
+
+        <!-- Replay Last Speech -->
+        <button onclick="replayLastMessage()" title="重聽一次"
+                class="hidden sm:flex w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/20 hover:bg-white/30 text-white items-center justify-center transition-all active:scale-95">
+          <i data-lucide="volume-2" class="w-5 h-5"></i>
+        </button>
+
+        <!-- Red End Call Button -->
+        <button onclick="endVideoCall()" title="掛斷通話"
+                class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#FF4D4F] hover:bg-[#E63B3D] text-white flex items-center justify-center shadow-lg shadow-[#FF4D4F]/40 transition-all active:scale-95">
+          <i data-lucide="phone-off" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Transcript Drawer (Collapsible Side/Bottom Panel) -->
+    <aside id="transcript-drawer" class="hidden fixed inset-y-0 right-0 z-30 w-full sm:w-96 bg-white/95 backdrop-blur-xl shadow-2xl border-l border-cocoa/10 flex flex-col animate-pop">
+      <div class="px-5 py-4 border-b border-cocoa/10 flex items-center justify-between">
+        <h3 class="font-extrabold text-base text-cocoa flex items-center gap-2">
+          <i data-lucide="message-square-text" class="w-5 h-5 text-[#FF6F7D]"></i>
+          即時對話紀錄
+        </h3>
+        <button onclick="toggleTranscriptDrawer()" class="p-1.5 rounded-full hover:bg-slate-100 text-cocoaSoft">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="transcript-list" class="flex-1 overflow-y-auto p-4 space-y-3">
+        <!-- Transcript messages injected here -->
+      </div>
+    </aside>
+
+    <!-- Quick Topic Switcher Popover -->
+    <div id="topic-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="glass rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3 animate-pop">
+        <div class="flex items-center justify-between">
+          <h3 class="font-extrabold text-base text-cocoa">切換聊天主題</h3>
+          <button onclick="closeTopicSwitcher()" class="p-1 rounded-full hover:bg-black/5">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div id="modal-topic-list" class="grid grid-cols-2 gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       3. POST-CALL SUMMARY MODAL
+  ====================================================================== -->
+  <div id="summary-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4 animate-pop">
+      <div id="summary-char-avatar" class="w-24 h-24 mx-auto"></div>
+      <div>
+        <span class="inline-block px-3 py-1 rounded-full bg-[#FFF0D6] text-[#B86E00] text-xs font-extrabold mb-1.5">✨ 通話結束</span>
+        <h3 class="text-xl font-black text-cocoa">聊得超開心！</h3>
+        <p id="summary-message" class="text-sm text-cocoaSoft mt-1">你今天開口練習英文超棒的，下次再打給我喔！</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 bg-[#FFF8F2] rounded-2xl p-3.5 border border-[#F2E5DA]">
+        <div>
+          <p class="text-[11px] font-bold text-cocoaSoft">通話時長</p>
+          <p id="summary-duration" class="text-xl font-black text-cocoa">00:00</p>
+        </div>
+        <div>
+          <p class="text-[11px] font-bold text-cocoaSoft">對話回合數</p>
+          <p id="summary-turns" class="text-xl font-black text-[#FF6F7D]">0 回合</p>
+        </div>
+      </div>
+
+      <div class="flex gap-2.5 pt-1">
+        <button onclick="callAgain()" class="flex-1 py-3 rounded-2xl bg-[#52B788] hover:bg-[#40916C] text-white font-extrabold text-sm shadow-md transition-all active:scale-95">
+          再打一通
+        </button>
+        <button onclick="backToLobby()" class="flex-1 py-3 rounded-2xl bg-[#F3EAE2] hover:bg-[#E7DACF] text-cocoa font-extrabold text-sm transition-all active:scale-95">
+          回大廳換角色
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Message (No native alert/confirm) -->
+  <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[60] bg-cocoa text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl transition-all"></div>
+
+  <!-- =====================================================================
+       JAVASCRIPT APPLICATION LOGIC
+  ====================================================================== -->
+  <script>
+    // ---------------------------------------------------------------------
+    // 1. Characters Data & Cute Animated SVG Renderer
+    // ---------------------------------------------------------------------
+    const CHARACTERS = [
+      {
+        id: 'mochi',
+        name: 'Mochi',
+        title: '柴犬小雲朵',
+        accentLabel: 'US 美式',
+        lang: 'en-US',
+        trait: '開朗溫暖',
+        themeBg: 'linear-gradient(160deg, #FFE8D6 0%, #FFCDB2 50%, #FFB5A7 100%)',
+        cardBg: 'bg-[#FFF5EC]',
+        badgeColor: 'bg-[#FFE1CC] text-[#B85C2A]',
+        persona: 'Mochi, a cheerful and warm Shiba Inu cloud mascot from California who loves encouraging friends and making small talk',
+        greeting: {
+          en: "Hey there! I'm Mochi! So happy to video call with you. How's your day going?",
+          zh: "嗨！我是 Mochi！好開心能跟你視訊喔，你今天過得怎麼樣？"
+        },
+        bye: "謝謝你跟我聊天！Mochi 最喜歡跟你練英文了，下次見～"
+      },
+      {
+        id: 'pip',
+        name: 'Pip',
+        title: '小貓咪咖啡師',
+        accentLabel: 'UK 英式',
+        lang: 'en-GB',
+        trait: '溫柔療癒',
+        themeBg: 'linear-gradient(160deg, #D8F3DC 0%, #B7E4C7 55%, #95D5B2 100%)',
+        cardBg: 'bg-[#F0FAF3]',
+        badgeColor: 'bg-[#D3F1DB] text-[#2B6E44]',
+        persona: 'Pip, a cozy and gentle British kitten barista from London who speaks polite, warm British English and loves tea, coffee, and rainy afternoons',
+        greeting: {
+          en: "Hello lovely! Welcome to my little café call. Fancy a cup of tea while we chat?",
+          zh: "哈囉親愛的！歡迎打來我的小小咖啡廳，要不要邊喝杯茶邊聊天呢？"
+        },
+        bye: "能跟你度過這段悠閒的英式下午茶聊天時光真棒，隨時再打來喔！"
+      },
+      {
+        id: 'toby',
+        name: 'Toby',
+        title: '澳洲無尾熊',
+        accentLabel: 'AU 澳式',
+        lang: 'en-AU',
+        trait: '陽光愛運動',
+        themeBg: 'linear-gradient(160deg, #D0EBFF 0%, #A5D8FF 55%, #74C0FC 100%)',
+        cardBg: 'bg-[#EFF8FF]',
+        badgeColor: 'bg-[#D0EBFF] text-[#1C64A6]',
+        persona: 'Toby, an energetic and sporty Australian koala from Sydney who uses light Aussie expressions like "mate" and "no worries", and loves sports, travel, and beaches',
+        greeting: {
+          en: "G'day mate! Toby here from sunny Australia! Ready for a fun chat today?",
+          zh: "嗨老兄！我是來自陽光澳洲的 Toby！準備好今天來場有趣的聊天了嗎？"
+        },
+        bye: "No worries, mate! 今天聊得超級痛快，希望下次再跟你聊聊運動和旅行！"
+      },
+      {
+        id: 'luna',
+        name: 'Luna',
+        title: '星空小狐狸',
+        accentLabel: 'US 美式',
+        lang: 'en-US',
+        trait: '好奇有創意',
+        themeBg: 'linear-gradient(160deg, #E5DBFF 0%, #D0BFFF 55%, #B197FC 100%)',
+        cardBg: 'bg-[#F6F2FF]',
+        badgeColor: 'bg-[#E5DBFF] text-[#5B3EB5]',
+        persona: 'Luna, a curious and creative starry little fox who loves stargazing, art, movies, music, and fun imaginative conversations',
+        greeting: {
+          en: "Hi! It's Luna! Look at the stars behind me—what's on your mind tonight?",
+          zh: "嗨！我是 Luna！看看我身後的星空，你今晚在想些什麼呢？"
+        },
+        bye: "跟你聊天總能激發好多靈感，願你的每一天都像星空一樣閃閃發光！"
+      }
+    ];
+
+    const TOPICS = [
+      { id: 'free', icon: '💬', label: '隨心暢聊', en: 'Free Chat', prompt: 'Talk freely about anything fun, casual, and engaging with no fixed topic.' },
+      { id: 'daily', icon: '☀️', label: '日常生活', en: 'Daily Life', prompt: 'Talk about daily routines, food, weather, weekend plans, and relaxing habits.' },
+      { id: 'travel', icon: '✈️', label: '旅遊機場', en: 'Travel & Airport', prompt: 'Talk about traveling, dream destinations, airport tips, and favorite trips.' },
+      { id: 'cafe', icon: '☕', label: '咖啡廳點餐', en: 'Café Order', prompt: 'Roleplay ordering drinks and snacks at a cozy café, chatting about favorite beverages.' },
+      { id: 'school', icon: '🎒', label: '校園與朋友', en: 'School & Friends', prompt: 'Talk about school life, favorite classes, clubs, exams, and hanging out with friends.' },
+      { id: 'sports', icon: '🏀', label: '興趣與運動', en: 'Hobbies & Sports', prompt: 'Talk about sports, baseball, basketball, music, movies, and favorite hobbies.' }
+    ];
+
+    // Generate Expressive SVG for each character
+    function getCharacterSVG(charId, state = 'idle') {
+      const talkingClass = state === 'speaking' ? 'mouth-talking' : '';
+      const eyeClass = state === 'thinking' ? '' : 'eyes-blink';
+      const sparkle = state === 'speaking' || state === 'happy'
+        ? `<text x="16" y="28" font-size="14">✨</text><text x="74" y="24" font-size="12">💖</text>`
+        : state === 'listening'
+        ? `<text x="74" y="26" font-size="14">👂</text>`
+        : state === 'thinking'
+        ? `<text x="72" y="26" font-size="14">💭</text>`
+        : '';
+
+      if (charId === 'mochi') {
+        return `<svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+          ${sparkle}
+          <path d="M24 38 L19 14 Q30 18 38 28 Z" fill="#F4A261" stroke="#43332A" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M76 38 L81 14 Q70 18 62 28 Z" fill="#F4A261" stroke="#43332A" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M25 32 L24 20 Q29 23 33 28 Z" fill="#FFD6BA"/>
+          <path d="M75 32 L76 20 Q71 23 67 28 Z" fill="#FFD6BA"/>
+          <ellipse cx="50" cy="57" rx="34" ry="30" fill="#FFF8F0" stroke="#43332A" stroke-width="2.5"/>
+          <path d="M21 48 Q50 22 79 48 Q68 38 50 43 Q32 38 21 48 Z" fill="#F4A261"/>
+          <ellipse cx="29" cy="60" rx="6" ry="3.8" fill="#FF9E91" opacity="0.7"/>
+          <ellipse cx="71" cy="60" rx="6" ry="3.8" fill="#FF9E91" opacity="0.7"/>
+          <g class="${eyeClass}">
+            <circle cx="38" cy="53" r="4.5" fill="#43332A"/><circle cx="62" cy="53" r="4.5" fill="#43332A"/>
+            <circle cx="39.5" cy="51.5" r="1.5" fill="#FFF"/><circle cx="63.5" cy="51.5" r="1.5" fill="#FFF"/>
+          </g>
+          <ellipse cx="50" cy="58" rx="3.2" ry="2.2" fill="#43332A"/>
+          <g class="${talkingClass}">
+            ${state === 'speaking'
+              ? `<ellipse cx="50" cy="66" rx="5.5" ry="5" fill="#FF7F7F" stroke="#43332A" stroke-width="2"/>`
+              : `<path d="M43 63 Q50 70 57 63" stroke="#43332A" stroke-width="2.8" stroke-linecap="round" fill="none"/>`}
+          </g>
+        </svg>`;
+      }
+
+      if (charId === 'pip') {
+        return `<svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+          ${sparkle}
+          <!-- Barista Beret -->
+          <ellipse cx="50" cy="24" rx="22" ry="8" fill="#52B788" stroke="#43332A" stroke-width="2.3"/>
+          <circle cx="50" cy="15" r="3.5" fill="#40916C" stroke="#43332A" stroke-width="2"/>
+          <!-- Kitten Ears -->
+          <path d="M23 40 L20 18 Q32 24 38 34 Z" fill="#FFFDF9" stroke="#43332A" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M77 40 L80 18 Q68 24 62 34 Z" fill="#FFFDF9" stroke="#43332A" stroke-width="2.5" stroke-linejoin="round"/>
+          <ellipse cx="50" cy="58" rx="33" ry="29" fill="#FFFDF9" stroke="#43332A" stroke-width="2.5"/>
+          <!-- Whiskers -->
+          <path d="M18 56 L29 58 M17 62 L28 62 M82 56 L71 58 M83 62 L72 62" stroke="#43332A" stroke-width="2" stroke-linecap="round"/>
+          <ellipse cx="30" cy="61" rx="5.5" ry="3.5" fill="#FFB3C6" opacity="0.8"/>
+          <ellipse cx="70" cy="61" rx="5.5" ry="3.5" fill="#FFB3C6" opacity="0.8"/>
+          <g class="${eyeClass}">
+            <circle cx="38" cy="54" r="4.3" fill="#43332A"/><circle cx="62" cy="54" r="4.3" fill="#43332A"/>
+            <circle cx="39.5" cy="52.5" r="1.4" fill="#FFF"/><circle cx="63.5" cy="52.5" r="1.4" fill="#FFF"/>
+          </g>
+          <path d="M47 59 L53 59 L50 62 Z" fill="#FF8FAB"/>
+          <g class="${talkingClass}">
+            ${state === 'speaking'
+              ? `<ellipse cx="50" cy="67" rx="5" ry="4.5" fill="#FF8FAB" stroke="#43332A" stroke-width="2"/>`
+              : `<path d="M43 64 Q46.5 68 50 63 Q53.5 68 57 64" stroke="#43332A" stroke-width="2.4" stroke-linecap="round" fill="none"/>`}
+          </g>
+        </svg>`;
+      }
+
+      if (charId === 'toby') {
+        return `<svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+          ${sparkle}
+          <!-- Big Fluffy Koala Ears -->
+          <circle cx="20" cy="40" r="14" fill="#9EB3C2" stroke="#43332A" stroke-width="2.5"/>
+          <circle cx="20" cy="40" r="8" fill="#E8EEF2"/>
+          <circle cx="80" cy="40" r="14" fill="#9EB3C2" stroke="#43332A" stroke-width="2.5"/>
+          <circle cx="80" cy="40" r="8" fill="#E8EEF2"/>
+          <!-- Head -->
+          <ellipse cx="50" cy="58" rx="31" ry="28" fill="#B8C9D4" stroke="#43332A" stroke-width="2.5"/>
+          <!-- Sporty Headband -->
+          <path d="M22 44 Q50 34 78 44" stroke="#FF6B6B" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <path d="M22 44 Q50 34 78 44" stroke="#FFF" stroke-width="2" stroke-dasharray="6 5" fill="none"/>
+          <ellipse cx="29" cy="61" rx="5" ry="3.2" fill="#FF9E91" opacity="0.65"/>
+          <ellipse cx="71" cy="61" rx="5" ry="3.2" fill="#FF9E91" opacity="0.65"/>
+          <g class="${eyeClass}">
+            <circle cx="38" cy="54" r="4" fill="#43332A"/><circle cx="62" cy="54" r="4" fill="#43332A"/>
+            <circle cx="39.2" cy="52.8" r="1.4" fill="#FFF"/><circle cx="63.2" cy="52.8" r="1.4" fill="#FFF"/>
+          </g>
+          <!-- Iconic Koala Nose -->
+          <ellipse cx="50" cy="60" rx="6.5" ry="8" fill="#43332A"/>
+          <ellipse cx="48" cy="57" rx="2" ry="2.5" fill="#FFF" opacity="0.35"/>
+          <g class="${talkingClass}">
+            ${state === 'speaking'
+              ? `<ellipse cx="50" cy="72" rx="5" ry="4" fill="#FF7F7F" stroke="#43332A" stroke-width="2"/>`
+              : `<path d="M44 71 Q50 75 56 71" stroke="#43332A" stroke-width="2.4" stroke-linecap="round" fill="none"/>`}
+          </g>
+        </svg>`;
+      }
+
+      // Luna (Starry Fox)
+      return `<svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+        ${sparkle}
+        <path d="M22 42 L18 12 Q32 18 40 30 Z" fill="#9D84E8" stroke="#43332A" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M78 42 L82 12 Q68 18 60 30 Z" fill="#9D84E8" stroke="#43332A" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M24 34 L22 20 Q30 24 34 30 Z" fill="#F3ECFF"/>
+        <path d="M76 34 L78 20 Q70 24 66 30 Z" fill="#F3ECFF"/>
+        <ellipse cx="50" cy="58" rx="34" ry="28" fill="#9D84E8" stroke="#43332A" stroke-width="2.5"/>
+        <!-- Cream Cheeks Mask -->
+        <path d="M18 58 Q35 50 50 64 Q65 50 82 58 Q74 84 50 85 Q26 84 18 58 Z" fill="#FFFDF9"/>
+        <!-- Forehead Star -->
+        <text x="45" y="42" font-size="11">⭐</text>
+        <ellipse cx="30" cy="64" rx="5.5" ry="3.2" fill="#FFB3C6" opacity="0.7"/>
+        <ellipse cx="70" cy="64" rx="5.5" ry="3.2" fill="#FFB3C6" opacity="0.7"/>
+        <g class="${eyeClass}">
+          <circle cx="38" cy="55" r="4.3" fill="#43332A"/><circle cx="62" cy="55" r="4.3" fill="#43332A"/>
+          <circle cx="39.5" cy="53.5" r="1.4" fill="#FFF"/><circle cx="63.5" cy="53.5" r="1.4" fill="#FFF"/>
+        </g>
+        <ellipse cx="50" cy="62" rx="3" ry="2.2" fill="#43332A"/>
+        <g class="${talkingClass}">
+          ${state === 'speaking'
+            ? `<ellipse cx="50" cy="70" rx="5" ry="4.2" fill="#FF8FAB" stroke="#43332A" stroke-width="2"/>`
+            : `<path d="M44 68 Q50 74 56 68" stroke="#43332A" stroke-width="2.4" stroke-linecap="round" fill="none"/>`}
+        </g>
+      </svg>`;
+    }
+
+    // ---------------------------------------------------------------------
+    // 2. App State & Persistence
+    // ---------------------------------------------------------------------
+    const STORAGE_KEY = 'mochicall_stats_v1';
+    let stats = loadStats();
+
+    function loadStats() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : { totalCalls: 0, totalSeconds: 0 };
+      } catch {
+        return { totalCalls: 0, totalSeconds: 0 };
+      }
+    }
+    function saveStats() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stats)); } catch {}
+    }
+
+    let selectedChar = CHARACTERS[0];
+    let selectedTopic = TOPICS[0];
+    let showTranslation = true;
+    let showHints = true;
+    let speechRate = 1.0;
+
+    let callActive = false;
+    let callSeconds = 0;
+    let callTimerInterval = null;
+    let conversationHistory = [];
+    let currentHints = [];
+    let turnCount = 0;
+
+    let recognition = null;
+    let isListening = false;
+    let webcamStream = null;
+    let cameraOn = false;
+
+    // ---------------------------------------------------------------------
+    // 3. Lobby Initialization
+    // ---------------------------------------------------------------------
+    function renderStats() {
+      document.getElementById('stat-total-calls').textContent = stats.totalCalls;
+      document.getElementById('stat-total-mins').textContent = Math.max(0, Math.round(stats.totalSeconds / 60));
+    }
+
+    function renderCharacterGrid() {
+      const grid = document.getElementById('character-grid');
+      grid.innerHTML = CHARACTERS.map(c => {
+        const isSelected = c.id === selectedChar.id;
+        return `
+          <button onclick="selectCharacter('${c.id}')"
+                  class="relative text-left p-3.5 rounded-2xl border-2 transition-all active:scale-95 ${c.cardBg} ${
+                    isSelected ? 'border-[#FF6F7D] shadow-md ring-2 ring-[#FF6F7D]/25' : 'border-transparent hover:border-black/10'
+                  }">
+            ${isSelected ? `<span class="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-[#FF6F7D] text-white flex items-center justify-center"><i data-lucide="check" class="w-3 h-3"></i></span>` : ''}
+            <div class="w-16 h-16 mx-auto mb-2">${getCharacterSVG(c.id, 'idle')}</div>
+            <div class="text-center">
+              <p class="font-black text-sm text-cocoa leading-tight">${c.name}</p>
+              <p class="text-[11px] font-bold text-cocoaSoft">${c.title}</p>
+              <span class="inline-block mt-1.5 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${c.badgeColor}">${c.accentLabel}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function renderTopicGrid() {
+      const grid = document.getElementById('topic-grid');
+      grid.innerHTML = TOPICS.map(t => {
+        const isSelected = t.id === selectedTopic.id;
+        return `
+          <button onclick="selectTopic('${t.id}')"
+                  class="p-3 rounded-2xl border-2 text-left flex items-center gap-2.5 transition-all active:scale-95 ${
+                    isSelected ? 'bg-[#EBF9F2] border-[#52B788] shadow-sm' : 'bg-white/80 border-transparent hover:border-black/10'
+                  }">
+            <span class="text-xl">${t.icon}</span>
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-extrabold text-cocoa truncate">${t.label}</p>
+              <p class="text-[10px] font-bold text-cocoaSoft truncate">${t.en}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCharacter(id) {
+      selectedChar = CHARACTERS.find(c => c.id === id);
+      renderCharacterGrid();
+      speakText(`Hi! I'm ${selectedChar.name}!`, selectedChar.lang);
+    }
+
+    function selectTopic(id) {
+      selectedTopic = TOPICS.find(t => t.id === id);
+      renderTopicGrid();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // ---------------------------------------------------------------------
+    // 4. Web Speech API: Voice Output (TTS)
+    // ---------------------------------------------------------------------
+    function speakText(text, lang = selectedChar.lang) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang;
+      utter.rate = speechRate;
+
+      // Pick best matching voice if available
+      const voices = window.speechSynthesis.getVoices();
+      const exact = voices.find(v => v.lang.toLowerCase() === lang.toLowerCase());
+      const prefix = voices.find(v => v.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()));
+      if (exact || prefix) utter.voice = exact || prefix;
+
+      utter.onstart = () => {
+        if (callActive) setCharacterVisualState('speaking', '正在跟你說話...');
+      };
+      utter.onend = () => {
+        if (callActive && !isListening) setCharacterVisualState('idle', '換你說囉！點麥克風或打字');
+      };
+      utter.onerror = () => {
+        if (callActive) setCharacterVisualState('idle', '換你說囉！');
+      };
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function replayLastMessage() {
+      const lastAI = [...conversationHistory].reverse().find(m => m.role === 'ai');
+      if (lastAI) speakText(lastAI.en, selectedChar.lang);
+    }
+
+    function toggleSpeechSpeed() {
+      speechRate = speechRate === 1.0 ? 0.8 : 1.0;
+      document.getElementById('btn-speed').textContent = `${speechRate.toFixed(1)}x`;
+      showToast(`語速已切換為 ${speechRate === 0.8 ? '慢速 (0.8x)' : '正常 (1.0x)'}`);
+    }
+
+    // ---------------------------------------------------------------------
+    // 5. Video Call Lifecycle
+    // ---------------------------------------------------------------------
+    function startVideoCall() {
+      showTranslation = document.getElementById('opt-translation').checked;
+      showHints = document.getElementById('opt-hints').checked;
+
+      callActive = true;
+      callSeconds = 0;
+      turnCount = 0;
+      conversationHistory = [];
+
+      // Transition Screens
+      document.getElementById('lobby-screen').classList.add('hidden');
+      document.getElementById('call-screen').classList.remove('hidden');
+      document.getElementById('call-bg').style.background = selectedChar.themeBg;
+
+      document.getElementById('call-char-name').textContent = selectedChar.name;
+      document.getElementById('call-topic-icon').textContent = selectedTopic.icon;
+      document.getElementById('call-topic-label').textContent = selectedTopic.label;
+      document.getElementById('subtitle-zh').classList.toggle('hidden', !showTranslation);
+
+      // Start Timer
+      document.getElementById('call-timer').textContent = '00:00';
+      clearInterval(callTimerInterval);
+      callTimerInterval = setInterval(() => {
+        callSeconds++;
+        const m = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+        const s = String(callSeconds % 60).padStart(2, '0');
+        document.getElementById('call-timer').textContent = `${m}:${s}`;
+      }, 1000);
+
+      // Initial Greeting
+      const g = selectedChar.greeting;
+      const defaultHints = selectedTopic.id === 'cafe'
+        ? ["Hi! Can I get an iced latte?", "What do you recommend today?", "I love matcha tea!"]
+        : ["I'm doing great, thanks!", "Pretty good! How about you?", "I'm a bit tired today."];
+
+      pushAIMessage(g.en, g.zh, defaultHints);
+      lucide.createIcons();
+    }
+
+    function setCharacterVisualState(state, statusText) {
+      document.getElementById('active-character-stage').innerHTML = getCharacterSVG(selectedChar.id, state);
+      document.getElementById('char-speaking-ring').classList.toggle('hidden', state !== 'speaking');
+      document.getElementById('char-status-pill').innerHTML = `
+        <span class="w-2 h-2 rounded-full ${state === 'speaking' ? 'bg-[#FFD166]' : state === 'listening' ? 'bg-[#FF6B6B] animate-ping' : 'bg-[#4ADE80]'}"></span>
+        <span>${statusText}</span>
+      `;
+    }
+
+    function pushAIMessage(en, zh, hints = []) {
+      conversationHistory.push({ role: 'ai', en, zh });
+      document.getElementById('subtitle-en').textContent = en;
+      document.getElementById('subtitle-zh').textContent = zh;
+      document.getElementById('subtitle-zh').classList.toggle('hidden', !showTranslation);
+
+      currentHints = hints;
+      renderHints();
+      renderTranscript();
+      speakText(en, selectedChar.lang);
+    }
+
+    function renderHints() {
+      const container = document.getElementById('hints-container');
+      if (!showHints || !currentHints.length) {
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = currentHints.map(h => `
+        <button onclick="sendUserMessage('${h.replace(/'/g, "\\'")}')"
+                class="whitespace-nowrap glass text-cocoa text-xs font-extrabold px-3.5 py-2 rounded-full shadow-sm hover:bg-white transition-all active:scale-95">
+          💬 ${h}
+        </button>
+      `).join('');
+    }
+
+    function renderTranscript() {
+      const list = document.getElementById('transcript-list');
+      list.innerHTML = conversationHistory.map(m => {
+        if (m.role === 'user') {
+          return `
+            <div class="flex justify-end">
+              <div class="max-w-[82%] bg-[#FF6F7D] text-white rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-sm font-bold shadow-sm">
+                ${m.en}
+              </div>
+            </div>`;
+        }
+        return `
+          <div class="flex justify-start">
+            <div class="max-w-[86%] bg-[#FFF4EC] text-cocoa rounded-2xl rounded-tl-sm px-3.5 py-2.5 shadow-sm border border-[#F2E2D5]">
+              <p class="text-sm font-extrabold">${m.en}</p>
+              <p class="text-xs text-cocoaSoft mt-1">${m.zh}</p>
+            </div>
+          </div>`;
+      }).join('');
+      list.scrollTop = list.scrollHeight;
+    }
+
+    // ---------------------------------------------------------------------
+    // 6. Gemini API Conversation Engine + Smart Graceful Fallback
+    // ---------------------------------------------------------------------
+    async function sendUserMessage(text) {
+      const clean = text.trim();
+      if (!clean || !callActive) return;
+
+      turnCount++;
+      conversationHistory.push({ role: 'user', en: clean });
+      renderTranscript();
+      setCharacterVisualState('thinking', '思考回覆中...');
+
+      try {
+        const aiReply = await fetchGeminiReply(clean);
+        pushAIMessage(aiReply.en, aiReply.zh, aiReply.hints);
+      } catch (err) {
+        const fallback = generateFallbackReply(clean);
+        pushAIMessage(fallback.en, fallback.zh, fallback.hints);
+      }
+    }
+
+    async function fetchGeminiReply(userText) {
+      const apiKey = ""; // Leave blank for Canvas runtime injection
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const systemPrompt = `You are ${selectedChar.persona}.
+You are on a friendly, cozy English video call with a Taiwanese student.
+Current topic: ${selectedTopic.en} (${selectedTopic.prompt}).
+Keep your spoken reply very natural, warm, encouraging, and short (1-2 sentences).
+Respond STRICTLY as valid JSON with this schema:
+{
+  "en": "your natural English reply",
+  "zh": "accurate Traditional Chinese (繁體中文) translation of your reply",
+  "hints": ["short English reply hint 1", "short English reply hint 2", "short English reply hint 3"]
+}`;
+
+      const historyText = conversationHistory.slice(-6).map(m => `${m.role === 'user' ? 'User' : selectedChar.name}: ${m.en}`).join('\n');
+
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ parts: [{ text: `Conversation so far:\n${historyText}\n\nUser just said: "${userText}"\nRespond in JSON.` }] }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      });
+
+      if (!response.ok) throw new Error('API request failed');
+      const data = await response.json();
+      const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawJson) throw new Error('Empty response');
+      return JSON.parse(rawJson);
+    }
+
+    function generateFallbackReply(userText) {
+      const low = userText.toLowerCase();
+      if (low.includes('tired') || low.includes('busy')) {
+        return {
+          en: "Aww, sounds like a busy day! Remember to grab some water and take a short break.",
+          zh: "哇，聽起來今天很忙碌呢！記得喝點水、稍微休息一下喔。",
+          hints: ["Thanks, I will!", "What do you do to relax?", "I'm going to sleep early tonight."]
+        };
+      }
+      if (low.includes('coffee') || low.includes('tea') || low.includes('latte') || low.includes('matcha')) {
+        return {
+          en: "Yum, that sounds delicious! I always love a warm drink when I'm chatting with friends.",
+          zh: "好喝耶！跟朋友聊天的時候，我也最喜歡喝點熱呼呼的飲料了。",
+          hints: ["Do you like sweet drinks?", "Let's grab coffee someday!", "I prefer iced drinks."]
+        };
+      }
+      if (low.includes('sport') || low.includes('baseball') || low.includes('basketball') || low.includes('run')) {
+        return {
+          en: "That's awesome! Staying active gives you so much great energy. How often do you play?",
+          zh: "太棒了！保持運動真的會讓人充滿活力，你平常多久運動一次呢？",
+          hints: ["About twice a week!", "Mostly on weekends.", "What's your favorite sport?"]
+        };
+      }
+      if (low.includes('travel') || low.includes('japan') || low.includes('australia')) {
+        return {
+          en: "Traveling is the best! I'd love to explore new places and try local food with you!",
+          zh: "旅行最棒了！我也很喜歡到處探索新地方、品嚐當地美食呢！",
+          hints: ["Where do you want to go next?", "I love trying street food!", "I'm planning a trip soon."]
+        };
+      }
+      return {
+        en: "That's so cool! Tell me a little more about that—I love hearing your stories!",
+        zh: "聽起來超酷的！跟我多說一點吧，我最喜歡聽你的故事了！",
+        hints: ["Well, it started last week.", "What about you?", "I'm really excited about it!"]
+      };
+    }
+
+    // ---------------------------------------------------------------------
+    // 7. Voice Input (SpeechRecognition) & Keyboard Input
+    // ---------------------------------------------------------------------
+    function toggleVoiceInput() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast('此瀏覽器不支援語音辨識，已為你開啟鍵盤輸入！');
+        document.getElementById('text-input-bar').classList.remove('hidden');
+        document.getElementById('chat-text-input').focus();
+        return;
+      }
+
+      if (isListening && recognition) {
+        recognition.stop();
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      recognition = new SpeechRec();
+      recognition.lang = selectedChar.lang;
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        isListening = true;
+        document.getElementById('btn-mic').classList.add('bg-[#FF6B6B]', 'text-white', 'mic-listening');
+        document.getElementById('btn-mic').classList.remove('bg-white', 'text-cocoa');
+        document.getElementById('pip-mic-badge').classList.remove('hidden');
+        setCharacterVisualState('listening', '正在專心聽你說...');
+      };
+
+      recognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        if (transcript) sendUserMessage(transcript);
+      };
+
+      recognition.onerror = () => {
+        showToast('沒聽清楚，再按一次麥克風或直接打字試試喔！');
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        document.getElementById('btn-mic').classList.remove('bg-[#FF6B6B]', 'text-white', 'mic-listening');
+        document.getElementById('btn-mic').classList.add('bg-white', 'text-cocoa');
+        document.getElementById('pip-mic-badge').classList.add('hidden');
+      };
+
+      recognition.start();
+    }
+
+    function toggleKeyboardBar() {
+      const bar = document.getElementById('text-input-bar');
+      bar.classList.toggle('hidden');
+      if (!bar.classList.contains('hidden')) {
+        document.getElementById('chat-text-input').focus();
+      }
+    }
+
+    function handleTextSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-text-input');
+      if (input.value.trim()) {
+        sendUserMessage(input.value);
+        input.value = '';
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 8. PiP Webcam Toggle
+    // ---------------------------------------------------------------------
+    async function toggleCamera() {
+      const video = document.getElementById('user-webcam');
+      const fallback = document.getElementById('user-pip-fallback');
+      const icon = document.getElementById('icon-camera');
+
+      if (cameraOn) {
+        if (webcamStream) {
+          webcamStream.getTracks().forEach(t => t.stop());
+          webcamStream = null;
+        }
+        video.classList.add('hidden');
+        fallback.classList.remove('hidden');
+        icon.setAttribute('data-lucide', 'video-off');
+        cameraOn = false;
+        lucide.createIcons();
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('裝置不支援鏡頭預覽，已保留可愛頭像！');
+        return;
+      }
+
+      try {
+        webcamStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        video.srcObject = webcamStream;
+        video.classList.remove('hidden');
+        fallback.classList.add('hidden');
+        icon.setAttribute('data-lucide', 'video');
+        cameraOn = true;
+        lucide.createIcons();
+      } catch {
+        showToast('未開啟鏡頭權限，已切換為可愛頭像模式！');
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 9. In-Call Utilities & Topic Switcher
+    // ---------------------------------------------------------------------
+    function toggleCallTranslation() {
+      showTranslation = !showTranslation;
+      document.getElementById('subtitle-zh').classList.toggle('hidden', !showTranslation);
+      showToast(showTranslation ? '已顯示中文字幕' : '已隱藏中文字幕（挑戰全英文！）');
+    }
+
+    function toggleTranscriptDrawer() {
+      document.getElementById('transcript-drawer').classList.toggle('hidden');
+    }
+
+    function openTopicSwitcher() {
+      const list = document.getElementById('modal-topic-list');
+      list.innerHTML = TOPICS.map(t => `
+        <button onclick="switchTopicMidCall('${t.id}')"
+                class="p-2.5 rounded-2xl border text-left flex items-center gap-2 transition-all ${
+                  t.id === selectedTopic.id ? 'bg-[#EBF9F2] border-[#52B788]' : 'bg-white border-black/10 hover:bg-slate-50'
+                }">
+          <span>${t.icon}</span>
+          <span class="text-xs font-extrabold text-cocoa">${t.label}</span>
+        </button>
+      `).join('');
+      document.getElementById('topic-modal').classList.remove('hidden');
+    }
+
+    function closeTopicSwitcher() {
+      document.getElementById('topic-modal').classList.add('hidden');
+    }
+
+    function switchTopicMidCall(id) {
+      selectedTopic = TOPICS.find(t => t.id === id);
+      document.getElementById('call-topic-icon').textContent = selectedTopic.icon;
+      document.getElementById('call-topic-label').textContent = selectedTopic.label;
+      closeTopicSwitcher();
+      showToast(`已切換主題為：${selectedTopic.label}`);
+      pushAIMessage(
+        `Ooh, let's switch to ${selectedTopic.en}! What would you like to talk about?`,
+        `哇，我們來換成聊「${selectedTopic.label}」吧！你想從哪裡開始呢？`,
+        ["Sounds fun!", "Let me think for a second.", "You can start!"]
+      );
+    }
+
+    // ---------------------------------------------------------------------
+    // 10. End Call & Summary Modal
+    // ---------------------------------------------------------------------
+    function endVideoCall() {
+      callActive = false;
+      clearInterval(callTimerInterval);
+      window.speechSynthesis.cancel();
+      if (isListening && recognition) recognition.stop();
+      if (webcamStream) {
+        webcamStream.getTracks().forEach(t => t.stop());
+        webcamStream = null;
+        cameraOn = false;
+      }
+
+      // Persist stats
+      stats.totalCalls += 1;
+      stats.totalSeconds += callSeconds;
+      saveStats();
+
+      const m = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+      const s = String(callSeconds % 60).padStart(2, '0');
+
+      document.getElementById('summary-char-avatar').innerHTML = getCharacterSVG(selectedChar.id, 'happy');
+      document.getElementById('summary-message').textContent = selectedChar.bye;
+      document.getElementById('summary-duration').textContent = `${m}:${s}`;
+      document.getElementById('summary-turns').textContent = `${turnCount} 回合`;
+
+      document.getElementById('transcript-drawer').classList.add('hidden');
+      document.getElementById('summary-modal').classList.remove('hidden');
+    }
+
+    function callAgain() {
+      document.getElementById('summary-modal').classList.add('hidden');
+      startVideoCall();
+    }
+
+    function backToLobby() {
+      document.getElementById('summary-modal').classList.add('hidden');
+      document.getElementById('call-screen').classList.add('hidden');
+      document.getElementById('lobby-screen').classList.remove('hidden');
+      renderStats();
+    }
+
+    // Boot
+    renderStats();
+    renderCharacterGrid();
+    renderTopicGrid();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
